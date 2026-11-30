@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "Signal Garden",
+  "app_id": "org.garnetengine.signalgarden",
+  "version": "0.1.0",
+  "executable": "SignalGarden",
+  "entry": "desktop.cr",
+  "dependencies": [
+    "garnet-engine",
+    "garnet-text-system",
+    "garnet-ecs",
+    "garnet-animation",
+    "garnet-ui",
+    "garnet-text",
+    "garnet-vector",
+    "garnet-model-gltf",
+    "garnet-model-scene"
+  ],
+  "scenes": {"paths": [], "start": null},
+  "specs": ["spec/signal_garden_spec.cr"],
+  "targets": {
+    "desktop-metal": {"platform": "desktop", "backend": "metal",
+                      "dependencies": ["garnet-renderer-metal", "appkit", "garnet-text-harfbuzz", "harfbuzz"]},
+    "ios": {"platform": "ios", "backend": "metal", "entry": "ios.cr", "dependencies": ["garnet-renderer-metal"],
+            "info_plist": "Info.plist", "host": "../engine/native/ios/host.m",
+            "frameworks": ["GameController", "AVFAudio", "QuartzCore", "Metal", "UIKit", "CoreText"],
+            "link": ["../text-system/native/system_font.c"]}
+  },
+  "default_target": "desktop-metal"
+}
