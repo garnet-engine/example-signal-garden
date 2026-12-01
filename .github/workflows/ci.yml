@@ -140,5 +140,7 @@ jobs:
           crystal build cli/src/main.cr -o .garnet/bin/garnet
 
       - name: Run example specs
+        env:
+          PKG_CONFIG_PATH: /opt/homebrew/opt/openssl@3/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
         working-directory: example-signal-garden
         run: ../.garnet/bin/garnet test --target desktop-metal
