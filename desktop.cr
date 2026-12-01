@@ -1,5 +1,5 @@
-# Desktop build of Signal Garden (Metal: the pulse shader is Metal Shading
-# Language). Drag on the stage, or use WASD / arrows / the left stick, to fly.
+# Desktop build of Signal Garden in an AppKit Metal window. Drag on the
+# stage, or use WASD / arrows / the left stick, to fly.
 require "garnet-engine/desktop"
 require "garnet-text-system"
 require "./console"

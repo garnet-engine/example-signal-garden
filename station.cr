@@ -3,6 +3,7 @@ require "garnet-ecs/gameplay"
 require "garnet-model-gltf"
 require "garnet-model-scene"
 require "garnet-vector"
+require "./shaders/pulse"
 
 module Garnet::Examples::SignalGarden
   include Garnet::Prelude
@@ -97,7 +98,7 @@ module Garnet::Examples::SignalGarden
   class Station
     include Plugin
 
-    private PULSE_MATERIAL = G::Fragment3D.new(metal: {{ read_file("#{__DIR__}/pulse.metal") }})
+    private PULSE_MATERIAL = G::Fragment3D.new(Shaders::Pulse::PULSE_FRAGMENT, Shaders::Pulse::PulseParameters)
     private PULSE_MESH     = Model::Geometry.revolve([Vec2.new(0.83, 0), Vec2.new(1.0, 0)], sides: 32)
     private PANEL_MATERIAL = G::Material3D.new(unlit: true, alpha: :cutout)
 
@@ -290,9 +291,10 @@ module Garnet::Examples::SignalGarden
         if survey.pulse_time > 0
           visible = survey.pulse_time / PULSE
           radius = 0.36_f32 + (1_f32 - visible) * 0.8_f32
-          parameters = StaticArray[visible, 0_f32, 0_f32, 0_f32]
+          parameters = Shaders::Pulse::PulseParameters.new
+          parameters.remaining = visible
           pulse_ring << S::MeshDrawable3D.new(PULSE_MESH, G::Material3D.new(tint: CYAN,
-            alpha: :blend, unlit: true, program: PULSE_MATERIAL, parameters: parameters, casts_shadow: false))
+            alpha: :blend, unlit: true, program: PULSE_MATERIAL, parameters: G::ShaderParameters.new(parameters), casts_shadow: false))
           pulse_ring << S::Transform3D.new(M::Mat4.identity.translate(rover.position.x, 0.065_f32, rover.position.z).scale(radius, 1_f32, radius))
         end
       end
