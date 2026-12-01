@@ -21,18 +21,19 @@ AppKit Metal window.
 
 ## Build for an arm64 iPhone
 
-Install Xcode and Crystal. Point the build at extracted bdwgc, FriBidi
-1.0.16, and libunibreak 6.1 source trees. Run from the workspace root.
+Install Xcode, CMake and Crystal. Point the build at an extracted bdwgc
+source tree and run it from the workspace root.
 
 ```sh
-GARNET_IOS_GC_SOURCE=/path/to/bdwgc \
-GARNET_IOS_FRIBIDI_SOURCE=/path/to/fribidi-1.0.16 \
-GARNET_IOS_UNIBREAK_SOURCE=/path/to/libunibreak-6.1 \
-scripts/build-ios-example signal_garden /tmp/signal-garden
+GARNET_IOS_GC_SOURCE=/path/to/bdwgc scripts/build-ios-example signal_garden /tmp/signal-garden
 ```
 
-The app targets iOS 18 or later. The first build cross-compiles Yoga,
-FriBidi, and libunibreak into the output's `ui-libs` directory. To reuse
+The app targets iOS 18 or later. The first build downloads FriBidi 1.0.16,
+libunibreak 6.1 and PCRE2 10.44 (each checked against a recorded SHA-256),
+and cross-compiles them and Yoga into the output directory. To use your own
+FriBidi or libunibreak trees, set `GARNET_IOS_FRIBIDI_SOURCE` or
+`GARNET_IOS_UNIBREAK_SOURCE`. The Yoga, FriBidi and libunibreak archives go
+in the output's `ui-libs` directory. To reuse
 those archives, pass their directory as `GARNET_IOS_UI_LIBS` on later builds.
 Sign the app with a development certificate and a provisioning profile
 for the device.

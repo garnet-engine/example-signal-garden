@@ -1,0 +1,5 @@
+{
+  "namespace": "Garnet::Examples::SignalGarden::Shaders",
+  "crystal": ".",
+  "programs": ["pulse.slang"]
+}
