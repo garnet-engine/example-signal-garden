@@ -19,6 +19,9 @@
   "scenes": {"paths": [], "start": null},
   "specs": ["spec/signal_garden_spec.cr"],
   "targets": {
+    "desktop-gl": {"platform": "desktop", "backend": "gl", "dependencies": ["garnet-text-harfbuzz", "harfbuzz"]},
+    "desktop-vulkan": {"platform": "desktop", "backend": "vulkan",
+                       "dependencies": ["garnet-platform-glfw-vulkan", "garnet-text-harfbuzz", "harfbuzz"]},
     "desktop-metal": {"platform": "desktop", "backend": "metal",
                       "dependencies": ["garnet-renderer-metal", "appkit", "garnet-text-harfbuzz", "harfbuzz"]},
     "ios": {"platform": "ios", "backend": "metal", "entry": "ios.cr", "dependencies": ["garnet-renderer-metal"],
