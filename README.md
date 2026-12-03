@@ -17,7 +17,24 @@ controls with animated paint, a modal, toasts and semantic roles. On iOS,
 `ios.cr` is `World.new` + `App::IOS` + `world.run` on the shared UIKit host,
 and `Garnet::Text::SystemFont` (`text-system`) shapes the system font
 through Core Text. `desktop.cr` runs the same plugins in an
-AppKit Metal window.
+AppKit Metal window (`desktop-metal`) or a GLFW window on OpenGL
+(`desktop-gl`) or Vulkan (`desktop-vulkan`).
+
+## Build on Windows
+
+From a Visual Studio 2022 Developer prompt with Crystal 1.19.1, GNU make,
+GLFW 3.4 (`lib-vc2022` on `CRYSTAL_LIBRARY_PATH`) and the vcpkg ports
+`harfbuzz[core]`, `fribidi` and `libunibreak` (`x64-windows`; `lib` on
+`CRYSTAL_LIBRARY_PATH`, `bin` on `PATH`). Text uses Segoe UI from
+`%WINDIR%\Fonts`.
+
+```sh
+garnet build --target desktop-gl       # or desktop-vulkan, with the Vulkan SDK
+.garnet/build/desktop-gl-debug/SignalGarden.exe
+```
+
+The `windows` CI job builds both targets and renders them on Mesa's
+llvmpipe and lavapipe.
 
 ## Build for an arm64 iPhone
 
