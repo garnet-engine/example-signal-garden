@@ -32,7 +32,7 @@ module Garnet::Examples::SignalGarden
         console = w.resource(ConsoleState)
         ui_frame = w.plugin?(UI::Plugin).try(&.frame)
         smoke.saw_pulse = true if w.resource(Survey).pulse_time > 0
-        smoke.saw_settings = true if console.settings.get && !!ui_frame.try(&.find(role: :dialog).size.==(1))
+        smoke.saw_settings = true if console.settings? && !!ui_frame.try(&.find(role: :dialog).size.==(1))
       end
       capture.on_finish { |w| verify(w, capture) }
     end
@@ -73,7 +73,7 @@ module Garnet::Examples::SignalGarden
       survey = world.resource(Survey)
       frame = world.plugin?(UI::Plugin).try(&.frame)
       progress = !!frame.try(&.find(role: :progress_bar, label: "Signals recovered").size.==(1))
-      played = smoke.touched? && smoke.saw_settings? && smoke.saw_pulse? && survey.score == 1 && !survey.perspective? && !console.settings.get && progress
+      played = smoke.touched? && smoke.saw_settings? && smoke.saw_pulse? && survey.score == 1 && !survey.perspective? && !console.settings? && progress
       rendered = true
       if image = world.resource?(App::Presenter).try(&.readback)
         cyan = amber = false
