@@ -15,18 +15,41 @@ module Garnet::Examples::SignalGarden
   struct ConsoleStatus < Component
   end
 
-  # Reactive UI and viewport state for the field console, stored as a World resource.
-  class ConsoleState
-    alias SS = Garnet::Signals
+  struct ConsoleProgress < Component
+  end
 
-    getter settings = SS::State(Bool).new(false)
-    getter progress = SS::State(Float32).new(0_f32)
-    getter beacon = SS::State(Bool).new(true)
-    getter dark = SS::State(Bool).new(true)
+  # The field console's controls and viewport state, stored as a World
+  # resource. The settings live in the controls' own components (`Shown`
+  # on the dialog, `Checked` on the switches); the console's systems read
+  # them each frame.
+  class ConsoleState
+    property settings_dialog : Entity? = nil
+    property beacon_switch : Entity? = nil
+    property dark_switch : Entity? = nil
+    property last_score : Int32? = nil
     property drag : Tuple(Float32, Float32)? = nil
     property target : Tuple(Int32, Int32)? = nil
     property projection : Bool = true
     property last_dark : Bool = true
+
+    # Whether the settings dialog is open.
+    def settings? : Bool
+      @settings_dialog.try(&.[UI::Shown].shown?) || false
+    end
+
+    def show_settings(open : Bool) : Nil
+      @settings_dialog.try { |dialog| dialog << UI::Shown.new(open) }
+    end
+
+    # Whether the beacon switch is on.
+    def beacon? : Bool
+      @beacon_switch.try(&.[UI::Checked].checked?) || false
+    end
+
+    # Whether the dark-console checkbox is on.
+    def dark? : Bool
+      @dark_switch.try(&.[UI::Checked].checked?) || false
+    end
 
     def stop(world : World) : Nil
       @drag = nil
@@ -48,7 +71,6 @@ module Garnet::Examples::SignalGarden
   # and the settings dialog. Buttons emit the station's request events directly.
   class Console
     include Plugin
-    alias SS = Garnet::Signals
 
     DARK_THEME = UI::Theme.dark.with_colors({
       :background => CLEAR,
@@ -76,11 +98,11 @@ module Garnet::Examples::SignalGarden
       survey = world.resource(Survey)
       ui_root = world.resource(UI::Root)
 
-      if state.beacon.get != survey.beacon?
+      if state.beacon? != survey.beacon?
         world.emit(ToggleBeacon.new)
       end
-      if state.dark.get != state.last_dark
-        state.last_dark = state.dark.get
+      if state.dark? != state.last_dark
+        state.last_dark = state.dark?
         ui_root.theme = state.last_dark ? DARK_THEME : UI::Theme.light
       end
 
@@ -90,12 +112,13 @@ module Garnet::Examples::SignalGarden
       end
 
       score = survey.score
-      if state.progress.get != score / 3_f32
-        state.progress.set(score / 3_f32)
+      if state.last_score != score
+        state.last_score = score
         text = score == 3 ? "All signals recovered" : (score == 0 ? "Recover the three lost signals" : "Signals recovered   #{score} / 3")
         world.query(ConsoleStatus) do |entity, _|
           entity << UI::Caption.new(label(text, 13))
         end
+        world.query(ConsoleProgress) { |entity, _| entity << UI::Amount.new(score / 3_f32) }
       end
     end
 
@@ -120,7 +143,7 @@ module Garnet::Examples::SignalGarden
         view << S::View3D.new(station_root, station_camera, G::RenderTarget.new(width, height), CLEAR)
         view << S::Affine.new(Mat4.identity.scale(box.width / width, box.height / height))
       end
-      radar << UI::Picture.new((!state.settings.get && box.width >= 150 && box.height >= 100) ? Station.radar(world) : nil)
+      radar << UI::Picture.new((!state.settings? && box.width >= 150 && box.height >= 100) ? Station.radar(world) : nil)
     end
 
     private def build_layout(world : World, state : ConsoleState) : Entity
@@ -133,7 +156,9 @@ module Garnet::Examples::SignalGarden
       status_label = theme_label("Recover the three lost signals", 13, :muted)
       status_label << ConsoleStatus.new
       header << status_label
-      header << UI::Widgets.progress(state.progress, label: "Signals recovered", height: 5_f32)
+      progress = UI::Widgets.progress(label: "Signals recovered", height: 5_f32)
+      progress << ConsoleProgress.new
+      header << progress
       root << header
 
       stage = UI::Widgets.panel(UI::Style.new(layout: Layout::Style.new(grow: 1_f32, basis: Layout::Length.points(0_f32)), clip: true))
@@ -156,24 +181,29 @@ module Garnet::Examples::SignalGarden
       toolbar << action(world, "Settings", "settings") do |w|
         s = w.resource(ConsoleState)
         s.stop(w)
-        s.settings.set(true)
+        s.show_settings(true)
       end
       root << toolbar
 
-      dialog = UI::Widgets.dialog(root, state.settings, 280_f32, 224_f32, label: "Station settings")
+      dialog = UI::Widgets.dialog(root, 280_f32, 224_f32, label: "Station settings")
+      state.settings_dialog = dialog
       dialog << theme_label("  Station settings", 21)
       switches = UI::Widgets.panel(style(Layout::Style.new(gap: 5_f32, padding: 10_f32)))
-      switches << UI::Widgets.switch(state.beacon, label("Beacon light", 14))
-      switches << UI::Widgets.checkbox(state.dark, label("Dark console", 14))
+      beacon = UI::Widgets.switch(label("Beacon light", 14), checked: true)
+      dark = UI::Widgets.checkbox(label("Dark console", 14), checked: true)
+      state.beacon_switch = beacon
+      state.dark_switch = dark
+      switches << beacon
+      switches << dark
       switches.children.each { |child| child << UI::Foreground.new(:foreground) }
       dialog << switches
       actions = UI::Widgets.toolbar(style(Layout::Style.new(direction: :row, gap: 6_f32, padding: 10_f32)))
       actions << action(world, "Reset", "reset") do |w|
         w.emit(Reset.new)
-        w.resource(ConsoleState).settings.set(false)
+        w.resource(ConsoleState).show_settings(false)
       end
       actions << action(world, "Done", "done", primary: true) do |w|
-        w.resource(ConsoleState).settings.set(false)
+        w.resource(ConsoleState).show_settings(false)
       end
       dialog << actions
       root
@@ -211,9 +241,10 @@ module Garnet::Examples::SignalGarden
       node << UI::Foreground.new(primary ? :background : :foreground)
       scope = UI::Scope.new
       node << UI::Retained.new(scope)
-      styles = SS::Computed(UI::BoxStyle).new do
-        UI::BoxStyle.new(fill: primary ? :primary : :accent, radius: interaction.pressed.get ? 5_f32 : 11_f32,
-          border: UI::Border.new(1_f32, :border), opacity: interaction.pressed.get ? 0.72_f32 : 1_f32)
+      # Read when the interaction's revision moves (press and release).
+      styles = UI::ComputedTarget(UI::BoxStyle).new(-> { interaction.revision }) do
+        UI::BoxStyle.new(fill: primary ? :primary : :accent, radius: interaction.pressed? ? 5_f32 : 11_f32,
+          border: UI::Border.new(1_f32, :border), opacity: interaction.pressed? ? 0.72_f32 : 1_f32)
       end
       UI::Transitions.box(scope, node, styles, 110.milliseconds) { world.resource(UI::Root).theme }
       interaction.on(:click) { |event| event.defer { callback.call(event.world) } }
