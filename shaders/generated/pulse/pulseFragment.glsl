@@ -73,6 +73,21 @@ layout(std140) uniform garnet_block2
     _Array_std140_vector_float_4_2 sceneEnv;
     vec4 lightmap;
     vec4 lightmapRect;
+    layout(row_major) mat4 previousViewProjection;
+    layout(row_major) mat4 previousModel;
+    vec4 probeBoundsMin;
+    vec4 probeBoundsMax;
+    vec4 probeGrid;
+    vec4 clusterParams;
+    vec4 reflectionBoundsMin;
+    vec4 reflectionBoundsMax;
+    vec4 reflectionOrigin;
+    _Array_std140_vector_float_4_2 morphWeights;
+    vec4 morphParams;
+    vec4 clusterGridParams;
+    vec4 clusterDepthParams;
+    vec4 clusterViewZ;
+    vec4 instanceParams;
 } draw;
 
 in vec3 garnet_varying4;
