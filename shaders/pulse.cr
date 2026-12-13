@@ -34,6 +34,11 @@ module Garnet::Examples::SignalGarden::Shaders::Pulse
     "specularImage"        => 7,
     "sceneDepthImage"      => 8,
     "lightmapImage"        => 10,
+    "probeVolumeImage"     => 11,
+    "clusterDataImage"     => 12,
+    "morphTargetsImage"    => 13,
+    "reflectionProbeImage" => 14,
+    "clusterGridImage"     => 15,
   }
 
   # Direct3D 12 registers, as {name, kind, index, space}: kind is the root
@@ -60,6 +65,16 @@ module Garnet::Examples::SignalGarden::Shaders::Pulse
     {"sceneDepthImage", :sampler, 8, 0},
     {"lightmapImage", :srv, 10, 0},
     {"lightmapImage", :sampler, 10, 0},
+    {"probeVolumeImage", :srv, 11, 0},
+    {"probeVolumeImage", :sampler, 11, 0},
+    {"clusterDataImage", :srv, 12, 0},
+    {"clusterDataImage", :sampler, 12, 0},
+    {"morphTargetsImage", :srv, 13, 0},
+    {"morphTargetsImage", :sampler, 13, 0},
+    {"reflectionProbeImage", :srv, 14, 0},
+    {"reflectionProbeImage", :sampler, 14, 0},
+    {"clusterGridImage", :srv, 15, 0},
+    {"clusterGridImage", :sampler, 15, 0},
   ]
 
   # OpenGL uniform block names, for `glGetUniformBlockIndex`. GLSL names each
@@ -102,7 +117,7 @@ module Garnet::Examples::SignalGarden::Shaders::Pulse
 
   # Packs `Draw3D` in its std140 layout; upload `#bytes` to the uniform buffer.
   struct Draw3D
-    SIZE = 12304
+    SIZE = 12656
 
     FIELDS = [
       Field.new("viewProjection", "float4x4", 0, nil, {} of String => Array(Float64 | String)),
@@ -131,6 +146,21 @@ module Garnet::Examples::SignalGarden::Shaders::Pulse
       Field.new("sceneEnv", "float4", 12240, 2, {} of String => Array(Float64 | String)),
       Field.new("lightmap", "float4", 12272, nil, {} of String => Array(Float64 | String)),
       Field.new("lightmapRect", "float4", 12288, nil, {} of String => Array(Float64 | String)),
+      Field.new("previousViewProjection", "float4x4", 12304, nil, {} of String => Array(Float64 | String)),
+      Field.new("previousModel", "float4x4", 12368, nil, {} of String => Array(Float64 | String)),
+      Field.new("probeBoundsMin", "float4", 12432, nil, {} of String => Array(Float64 | String)),
+      Field.new("probeBoundsMax", "float4", 12448, nil, {} of String => Array(Float64 | String)),
+      Field.new("probeGrid", "float4", 12464, nil, {} of String => Array(Float64 | String)),
+      Field.new("clusterParams", "float4", 12480, nil, {} of String => Array(Float64 | String)),
+      Field.new("reflectionBoundsMin", "float4", 12496, nil, {} of String => Array(Float64 | String)),
+      Field.new("reflectionBoundsMax", "float4", 12512, nil, {} of String => Array(Float64 | String)),
+      Field.new("reflectionOrigin", "float4", 12528, nil, {} of String => Array(Float64 | String)),
+      Field.new("morphWeights", "float4", 12544, 2, {} of String => Array(Float64 | String)),
+      Field.new("morphParams", "float4", 12576, nil, {} of String => Array(Float64 | String)),
+      Field.new("clusterGridParams", "float4", 12592, nil, {} of String => Array(Float64 | String)),
+      Field.new("clusterDepthParams", "float4", 12608, nil, {} of String => Array(Float64 | String)),
+      Field.new("clusterViewZ", "float4", 12624, nil, {} of String => Array(Float64 | String)),
+      Field.new("instanceParams", "float4", 12640, nil, {} of String => Array(Float64 | String)),
     ]
 
     getter bytes : Bytes
@@ -370,6 +400,105 @@ module Garnet::Examples::SignalGarden::Shaders::Pulse
     # Sets `lightmapRect` (float4).
     def lightmap_rect=(value : Indexable(Float32)) : Indexable(Float32)
       write_vector(12288, value, 4)
+      value
+    end
+
+    # Sets `previousViewProjection` (float4x4).
+    def previous_view_projection=(value : Indexable(Float32)) : Indexable(Float32)
+      write_matrix(12304, value, 4)
+      value
+    end
+
+    # Sets `previousModel` (float4x4).
+    def previous_model=(value : Indexable(Float32)) : Indexable(Float32)
+      write_matrix(12368, value, 4)
+      value
+    end
+
+    # Sets `probeBoundsMin` (float4).
+    def probe_bounds_min=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12432, value, 4)
+      value
+    end
+
+    # Sets `probeBoundsMax` (float4).
+    def probe_bounds_max=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12448, value, 4)
+      value
+    end
+
+    # Sets `probeGrid` (float4).
+    def probe_grid=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12464, value, 4)
+      value
+    end
+
+    # Sets `clusterParams` (float4).
+    def cluster_params=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12480, value, 4)
+      value
+    end
+
+    # Sets `reflectionBoundsMin` (float4).
+    def reflection_bounds_min=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12496, value, 4)
+      value
+    end
+
+    # Sets `reflectionBoundsMax` (float4).
+    def reflection_bounds_max=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12512, value, 4)
+      value
+    end
+
+    # Sets `reflectionOrigin` (float4).
+    def reflection_origin=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12528, value, 4)
+      value
+    end
+
+    # Sets element *index* of `morphWeights` (float4[2]).
+    def set_morph_weights(index : Int, value : Indexable(Float32)) : self
+      raise IndexError.new("morphWeights index #{index} outside 0...2") unless 0 <= index < 2
+      write_vector(12544 + index.to_i32 * 16, value, 4)
+      self
+    end
+
+    # Sets the first `values.size` elements of `morphWeights` and zeroes the rest.
+    def morph_weights=(values : Indexable) : Indexable
+      raise ArgumentError.new("morphWeights holds 2 elements, not #{values.size}") if values.size > 2
+      @bytes[12544, 32].fill(0_u8)
+      values.each_with_index { |value, index| set_morph_weights(index, value) }
+      values
+    end
+
+    # Sets `morphParams` (float4).
+    def morph_params=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12576, value, 4)
+      value
+    end
+
+    # Sets `clusterGridParams` (float4).
+    def cluster_grid_params=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12592, value, 4)
+      value
+    end
+
+    # Sets `clusterDepthParams` (float4).
+    def cluster_depth_params=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12608, value, 4)
+      value
+    end
+
+    # Sets `clusterViewZ` (float4).
+    def cluster_view_z=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12624, value, 4)
+      value
+    end
+
+    # Sets `instanceParams` (float4).
+    def instance_params=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(12640, value, 4)
       value
     end
 
